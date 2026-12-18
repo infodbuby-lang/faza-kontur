@@ -55,6 +55,7 @@ export function BoardApp({
   settings,
   filters,
   card,
+  readOnly = false,
 }: {
   initialCards: BoardCard[];
   archiveCount: number;
@@ -63,6 +64,7 @@ export function BoardApp({
   settings: AppSettings;
   filters: BoardFilters;
   card: string | null;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [cards, setCards] = useState(initialCards);
@@ -160,6 +162,7 @@ export function BoardApp({
   const openCard = cards.find((item) => String(item.number) === card) ?? null;
 
   function onDragStart(event: DragStartEvent) {
+    if (readOnly) return;
     dragging.current = true;
     setActiveId(String(event.active.id));
   }
@@ -220,12 +223,12 @@ export function BoardApp({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={() => setCreating(true)}>Новая заявка</Button>
-          <Button type="button" variant="ghost" onClick={() => setSettingsOpen(true)}>Лимит</Button>
+          {readOnly ? null : <Button type="button" variant="ghost" onClick={() => setSettingsOpen(true)}>Лимит</Button>}
           <Button type="button" variant="quiet" aria-pressed={sound} onClick={() => { const next = !sound; setSound(next); localStorage.setItem("faza-sound", next ? "1" : "0"); }}>
             {sound ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
             <span className="sr-only">Звук новых заявок</span>
           </Button>
-          <form action={logoutAdminAction}><Button type="submit" variant="quiet">Выйти</Button></form>
+          {readOnly ? null : <form action={logoutAdminAction}><Button type="submit" variant="quiet">Выйти</Button></form>}
         </div>
       </div>
       <div className="grid gap-2 md:grid-cols-6">
@@ -271,7 +274,7 @@ export function BoardApp({
         <CalendarMonth month={filters.month} cards={cards} onMonth={(month) => go({ ...filters, month })} onOpen={(item) => go(filters, String(item.number))} />
       ) : null}
       {filters.view === "board" ? (
-        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={(event) => void onDragEnd(event)} onDragCancel={() => { dragging.current = false; setActiveId(null); }}>
+        <DndContext sensors={readOnly ? [] : sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={readOnly ? undefined : onDragOver} onDragEnd={readOnly ? undefined : (event) => void onDragEnd(event)} onDragCancel={() => { dragging.current = false; setActiveId(null); }}>
           <div className="flex gap-3 overflow-x-auto pb-4">
             {STATUSES.map((status) => {
               const column = cards.filter((item) => item.status === status.id);

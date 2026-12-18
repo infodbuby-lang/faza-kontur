@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button, controlClass, Field } from "@/components/ui";
@@ -10,7 +9,6 @@ export default function AdminLoginPage() {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const router = useRouter();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md items-center px-4">
@@ -25,8 +23,7 @@ export default function AdminLoginPage() {
             setError(result.error);
             return;
           }
-          router.push("/admin");
-          router.refresh();
+          window.location.assign("/admin");
         }}
       >
         <h1 className="text-2xl font-semibold">Доска исполнителя</h1>

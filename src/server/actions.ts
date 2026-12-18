@@ -136,7 +136,8 @@ export async function createRequestAction(input: unknown) {
 
 export async function boardAction(filters: BoardFilters) {
   const admin = await requireAdminActor();
-  if (!admin || !hasDatabase()) return null;
+  const staff = await getStaffSession();
+  if ((!admin && !staff) || !hasDatabase()) return null;
   const db = getDb();
   const app = await getSettings(db);
   const board = await listBoard(db, filters, app);
