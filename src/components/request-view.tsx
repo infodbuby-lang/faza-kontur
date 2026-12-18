@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/format";
 import type { RequestDetail } from "@/lib/types";
 import { commentAction, supplementAction } from "@/server/actions";
 
-export function RequestView({ detail }: { detail: RequestDetail }) {
+export function RequestView({ detail, writable = true }: { detail: RequestDetail; writable?: boolean }) {
   const [text, setText] = useState("");
   const [comment, setComment] = useState("");
   const [files, setFiles] = useState<PendingFile[]>([]);
@@ -52,7 +52,7 @@ export function RequestView({ detail }: { detail: RequestDetail }) {
           ))}
         </ul>
       ) : null}
-      {locked ? (
+      {!writable ? null : locked ? (
         <p className="text-sm text-muted-foreground">Заявка закрыта, дополнить её уже нельзя. Новый вопрос — новая заявка.</p>
       ) : (
         <form

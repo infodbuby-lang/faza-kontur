@@ -296,9 +296,11 @@ export async function getDetail(
   db: Database,
   requestId: string,
   actor: Actor,
+  options?: { anyStaff?: boolean },
 ): Promise<ActionResult<RequestDetail>> {
   const row = await loadRow(db, requestId);
-  if (!row || !canViewRequest(row, viewerFrom(actor))) return fail("Заявка не найдена", "forbidden");
+  const allowed = Boolean(row) && (canViewRequest(row!, viewerFrom(actor)) || (options?.anyStaff === true && actor.role === "staff"));
+  if (!row || !allowed) return fail("Заявка не найдена", "forbidden");
   if (actor.role === "admin") {
     await db
       .update(comments)
