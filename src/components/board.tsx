@@ -136,7 +136,7 @@ export function BoardApp({
       }
       if (event.key === "Enter" && selected) {
         const item = cards.find((cardItem) => cardItem.id === selected);
-        if (item) go(filters, String(item.number));
+        if (item) openCardView(item);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -145,6 +145,14 @@ export function BoardApp({
 
   function go(next: BoardFilters, nextCard: string | null = card) {
     router.replace(filtersToQuery(next, nextCard));
+  }
+
+  function openCardView(item: BoardCard) {
+    if (readOnly) {
+      window.location.assign(`/r/${item.code}`);
+      return;
+    }
+    go(filters, String(item.number));
   }
 
   function moveSelection(key: string) {
@@ -269,9 +277,9 @@ export function BoardApp({
           ))}
         </div>
       </div>
-      {filters.view === "table" ? <Table cards={cards} onOpen={(item) => go(filters, String(item.number))} /> : null}
+      {filters.view === "table" ? <Table cards={cards} onOpen={(item) => openCardView(item)} /> : null}
       {filters.view === "calendar" ? (
-        <CalendarMonth month={filters.month} cards={cards} onMonth={(month) => go({ ...filters, month })} onOpen={(item) => go(filters, String(item.number))} />
+        <CalendarMonth month={filters.month} cards={cards} onMonth={(month) => go({ ...filters, month })} onOpen={(item) => openCardView(item)} />
       ) : null}
       {filters.view === "board" ? (
         <DndContext sensors={readOnly ? [] : sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={readOnly ? undefined : onDragOver} onDragEnd={readOnly ? undefined : (event) => void onDragEnd(event)} onDragCancel={() => { dragging.current = false; setActiveId(null); }}>
@@ -301,7 +309,7 @@ export function BoardApp({
                   <SortableContext items={column.map((item) => item.id)} strategy={verticalListSortingStrategy}>
                     {column.length === 0 ? <p className="px-1 text-sm text-muted-foreground">Пусто</p> : null}
                     {column.map((item) => (
-                      <TaskCard key={item.id} card={item} selected={selected === item.id} onOpen={() => go(filters, String(item.number))} onMove={(target) => void finishMove(item, target, columnPosition(cards, target), null)} />
+                      <TaskCard key={item.id} card={item} selected={selected === item.id} readOnly={readOnly} onOpen={() => openCardView(item)} onMove={readOnly ? undefined : (target) => void finishMove(item, target, columnPosition(cards, target), null)} />
                     ))}
                   </SortableContext>
                 </Column>
@@ -311,7 +319,7 @@ export function BoardApp({
           <DragOverlay>{active ? <TaskCardView card={active} /> : null}</DragOverlay>
         </DndContext>
       ) : null}
-      {openCard ? <CardPanel requestId={openCard.id} onClose={() => go(filters, null)} /> : null}
+      {openCard && !readOnly ? <CardPanel requestId={openCard.id} onClose={() => go(filters, null)} /> : null}
       {creating ? (
         <div className="fixed inset-0 z-40 overflow-y-auto bg-background/80 p-4" role="dialog" aria-label="Новая заявка">
           <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-background p-4">
@@ -440,7 +448,7 @@ function Column({
   );
 }
 
-function TaskCard({ card, onOpen, onMove, selected }: { card: BoardCard; onOpen: () => void; onMove: (status: Status) => void; selected: boolean }) {
+function TaskCard({ card, onOpen, onMove, selected, readOnly = false }: { card: BoardCard; onOpen: () => void; onMove?: (status: Status) => void; selected: boolean; readOnly?: boolean }) {
   const sortable = useSortable({ id: card.id });
   return (
     <div
@@ -450,7 +458,7 @@ function TaskCard({ card, onOpen, onMove, selected }: { card: BoardCard; onOpen:
       className={selected ? "rounded-xl ring-2 ring-ring" : ""}
       tabIndex={0}
     >
-      <TaskCardView card={card} handleProps={{ ...sortable.attributes, ...sortable.listeners }} onOpen={onOpen} onMove={onMove} dragging={sortable.isDragging} />
+      <TaskCardView card={card} handleProps={readOnly ? undefined : { ...sortable.attributes, ...sortable.listeners }} onOpen={onOpen} onMove={onMove} dragging={sortable.isDragging} />
     </div>
   );
 }
@@ -473,7 +481,7 @@ function TaskCardView({
   return (
     <article className={`rounded-xl border border-border bg-card p-3 shadow-sm ${dragging ? "opacity-70" : ""} ${card.unreadReplies ? "ring-2 ring-primary" : ""}`}>
       <div className="flex items-start gap-2">
-        <button type="button" className="cursor-grab text-muted-foreground" aria-label="Перетащить карточку" {...handleProps}>::</button>
+        {handleProps ? <button type="button" className="cursor-grab text-muted-foreground" aria-label="Перетащить карточку" {...handleProps}>::</button> : null}
         <button type="button" className="min-w-0 flex-1 text-left" onClick={onOpen}>
           <p className="font-mono text-[11px] text-muted-foreground">{card.code}</p>
           <h3 className="font-medium leading-snug">{card.title}</h3>
